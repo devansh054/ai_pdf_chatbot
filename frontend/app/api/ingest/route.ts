@@ -1,13 +1,13 @@
 // app/api/ingest/route.ts
 import { indexConfig } from '@/constants/graphConfigs';
 import { langGraphServerClient } from '@/lib/langgraph-server';
-import { processPDF } from '@/lib/pdf';
+import { processDocument, SUPPORTED_FILE_TYPES } from '@/lib/document-processors';
 import { Document } from '@langchain/core/documents';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Configuration constants
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-const ALLOWED_FILE_TYPES = ['application/pdf'];
+const ALLOWED_FILE_TYPES = SUPPORTED_FILE_TYPES;
 
 export async function POST(request: NextRequest) {
   try {
@@ -53,17 +53,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'Only PDF files are allowed and file size must be less than 10MB',
+            'Unsupported file type or file size too large (max 10MB). Supported formats: PDF, Word, PowerPoint, Text files',
         },
         { status: 400 },
       );
     }
 
-    // Process all PDFs into Documents
+    // Process all documents into Documents
     const allDocs: Document[] = [];
     for (const file of files) {
       try {
-        const docs = await processPDF(file);
+        const docs = await processDocument(file);
         allDocs.push(...docs);
       } catch (error: any) {
         console.error(`Error processing file ${file.name}:`, error);
